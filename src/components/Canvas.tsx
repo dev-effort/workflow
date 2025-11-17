@@ -6,32 +6,81 @@ const Canvas = () => {
 
   const [nodes, setNodes] = useState<NodeType[]>([]);
 
+  const [draggingNodeId, setDraggingNodeId] = useState<string | null>(null);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+
+  const getMousePosition = (evt: React.MouseEvent | MouseEvent) => {
+    const CTM = svgRef.current?.getScreenCTM();
+    if (!CTM) return { x: 0, y: 0 };
+
+    return {
+      x: (evt.clientX - CTM.e) / CTM.a,
+      y: (evt.clientY - CTM.f) / CTM.d,
+    };
+  };
+
   const addNode = (node: NodeType) => {
     setNodes([...nodes, node]);
   };
 
-  const deleteNode = (node: NodeType) => {
-    setNodes(nodes.filter((n) => n.id !== node.id));
-  };
-
-  const updateNode = (node: NodeType) => {
-    setNodes(nodes.map((n) => (n.id === node.id ? node : n)));
-  };
-
   const handleAddNode = (e: React.MouseEvent<SVGSVGElement>) => {
     const target = e.target as SVGElement;
-
     if (!svgRef.current) return;
-    if (target.id !== "grid-background") return;
 
-    const x = e.clientX;
-    const y = e.clientY;
-    addNode({ id: `node-${Date.now()}`, x, y } as NodeType);
+    if (draggingNodeId || target.id !== "grid-background") return;
+
+    const { x, y } = getMousePosition(e);
+    addNode({ id: `node-${Date.now()}`, x, y });
+  };
+
+  const handleNodeMouseDown = (e: React.MouseEvent<SVGElement>, id: string) => {
+    e.stopPropagation();
+    const node = nodes.find((n) => n.id === id);
+    if (!node) return;
+
+    const mousePosition = getMousePosition(e);
+
+    setOffset({
+      x: mousePosition.x - node.x,
+      y: mousePosition.y - node.y,
+    });
+    setDraggingNodeId(id);
+  };
+
+  const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
+    if (!draggingNodeId) return;
+
+    const mousePos = getMousePosition(e);
+
+    setNodes((prevNodes) =>
+      prevNodes.map((node) => {
+        if (node.id === draggingNodeId) {
+          return {
+            ...node,
+            x: mousePos.x - offset.x,
+            y: mousePos.y - offset.y,
+          };
+        }
+        return node;
+      })
+    );
+  };
+
+  const handleMouseUp = () => {
+    setDraggingNodeId(null);
   };
 
   return (
     <div style={{ width: "100vw", height: "100vh", position: "relative" }}>
-      <svg ref={svgRef} width="100%" height="100%" onClick={handleAddNode}>
+      <svg
+        ref={svgRef}
+        width="100%"
+        height="100%"
+        onClick={handleAddNode}
+        onMouseMove={handleMouseMove} // 드래그 이동 감지
+        onMouseUp={handleMouseUp} // 드래그 종료 감지
+        onMouseLeave={handleMouseUp} // 화면 밖으로 나갔을 때도 드래그 종료
+      >
         <defs>
           <pattern
             id="grid"
@@ -54,7 +103,7 @@ const Canvas = () => {
           fill="url(#grid)"
         />
         {nodes.map((node) => (
-          <Node key={node.id} node={node} />
+          <Node key={node.id} node={node} onMouseDown={handleNodeMouseDown} />
         ))}
       </svg>
     </div>
