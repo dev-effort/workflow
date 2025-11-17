@@ -27,6 +27,20 @@ function WorkflowEdge({ source, target }: WorkflowEdgeProps) {
 
   return (
     <g>
+      {/* 화살표 마커 정의 */}
+      <defs>
+        <marker
+          id="arrowhead"
+          markerWidth="10"
+          markerHeight="10"
+          refX="10"
+          refY="5"
+          orient="auto"
+          markerUnits="userSpaceOnUse"
+        >
+          <polygon points="0 0, 10 5, 0 10" fill="#666" />
+        </marker>
+      </defs>
       {/* 연결선 */}
       <path
         d={pathData}
@@ -35,20 +49,6 @@ function WorkflowEdge({ source, target }: WorkflowEdgeProps) {
         strokeWidth="2"
         markerEnd="url(#arrowhead)"
       />
-
-      {/* 화살표 마커 정의 */}
-      <defs>
-        <marker
-          id="arrowhead"
-          markerWidth="10"
-          markerHeight="10"
-          refX="9"
-          refY="3"
-          orient="auto"
-        >
-          <polygon points="0 0, 10 3, 0 6" fill="#666" />
-        </marker>
-      </defs>
     </g>
   );
 }

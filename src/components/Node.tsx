@@ -6,12 +6,23 @@ export type Node = {
   y: number;
 };
 
+type Port = "top" | "bottom" | "left" | "right";
+
 type Props = {
   node: Node;
   onMouseDown: (e: React.MouseEvent<SVGGElement>, id: string) => void;
+  onPortClick?: (e: React.MouseEvent, nodeId: string, port: Port) => void;
+  isConnectingMode?: boolean;
 };
 
-const Node = ({ node, onMouseDown }: Props) => {
+const Node = ({ node, onMouseDown, onPortClick, isConnectingMode }: Props) => {
+  const handlePortClick = (e: React.MouseEvent, port: Port) => {
+    e.stopPropagation();
+    if (onPortClick) {
+      onPortClick(e, node.id, port);
+    }
+  };
+
   return (
     <g
       transform={`translate(${node.x}, ${node.y})`}
@@ -19,10 +30,62 @@ const Node = ({ node, onMouseDown }: Props) => {
       onMouseDown={(e) => onMouseDown(e, node.id)}
     >
       <rect width={300} height={50} fill="red" stroke="black" strokeWidth={1} />
-      <circle cx={150} cy={0} r={5} fill="yellow" stroke="black" />
-      <circle cx={150} cy={50} r={5} fill="yellow" stroke="black" />
-      <circle cx={0} cy={25} r={5} fill="yellow" stroke="black" />
-      <circle cx={300} cy={25} r={5} fill="yellow" stroke="black" />
+      {/* 상단 포인트 */}
+      <circle
+        cx={150}
+        cy={0}
+        r={5}
+        fill="yellow"
+        stroke="black"
+        style={{
+          cursor: "crosshair",
+          pointerEvents: "all",
+          opacity: isConnectingMode ? 1 : 0.7,
+        }}
+        onClick={(e) => handlePortClick(e, "top")}
+      />
+      {/* 하단 포인트 */}
+      <circle
+        cx={150}
+        cy={50}
+        r={5}
+        fill="yellow"
+        stroke="black"
+        style={{
+          cursor: "crosshair",
+          pointerEvents: "all",
+          opacity: isConnectingMode ? 1 : 0.7,
+        }}
+        onClick={(e) => handlePortClick(e, "bottom")}
+      />
+      {/* 좌측 포인트 */}
+      <circle
+        cx={0}
+        cy={25}
+        r={5}
+        fill="yellow"
+        stroke="black"
+        style={{
+          cursor: "crosshair",
+          pointerEvents: "all",
+          opacity: isConnectingMode ? 1 : 0.7,
+        }}
+        onClick={(e) => handlePortClick(e, "left")}
+      />
+      {/* 우측 포인트 */}
+      <circle
+        cx={300}
+        cy={25}
+        r={5}
+        fill="yellow"
+        stroke="black"
+        style={{
+          cursor: "crosshair",
+          pointerEvents: "all",
+          opacity: isConnectingMode ? 1 : 0.7,
+        }}
+        onClick={(e) => handlePortClick(e, "right")}
+      />
     </g>
   );
 };
