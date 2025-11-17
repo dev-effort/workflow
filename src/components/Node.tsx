@@ -13,9 +13,16 @@ type Props = {
   onMouseDown: (e: React.MouseEvent<SVGGElement>, id: string) => void;
   onPortClick?: (e: React.MouseEvent, nodeId: string, port: Port) => void;
   isConnectingMode?: boolean;
+  isSelected?: boolean;
 };
 
-const Node = ({ node, onMouseDown, onPortClick, isConnectingMode }: Props) => {
+const Node = ({
+  node,
+  onMouseDown,
+  onPortClick,
+  isConnectingMode,
+  isSelected,
+}: Props) => {
   const handlePortClick = (e: React.MouseEvent, port: Port) => {
     e.stopPropagation();
     if (onPortClick) {
@@ -29,7 +36,13 @@ const Node = ({ node, onMouseDown, onPortClick, isConnectingMode }: Props) => {
       style={{ cursor: "move" }}
       onMouseDown={(e) => onMouseDown(e, node.id)}
     >
-      <rect width={300} height={50} fill="red" stroke="black" strokeWidth={1} />
+      <rect
+        width={300}
+        height={50}
+        fill="red"
+        stroke={isSelected ? "#2196f3" : "black"}
+        strokeWidth={isSelected ? 3 : 1}
+      />
       {/* 상단 포인트 */}
       <circle
         cx={150}

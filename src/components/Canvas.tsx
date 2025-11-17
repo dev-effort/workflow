@@ -23,6 +23,9 @@ const Canvas = () => {
   // 선택된 엣지 상태
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
 
+  // 선택된 노드 상태
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+
   const getMousePosition = (evt: React.MouseEvent | MouseEvent) => {
     const CTM = svgRef.current?.getScreenCTM();
     if (!CTM) return { x: 0, y: 0 };
@@ -45,6 +48,7 @@ const Canvas = () => {
       // 엣지나 노드가 아닌 빈 공간 클릭 시 선택 해제
       if (target.id === "grid-background") {
         setSelectedEdgeId(null);
+        setSelectedNodeId(null);
       }
       return;
     }
@@ -52,12 +56,17 @@ const Canvas = () => {
     const { x, y } = getMousePosition(e);
     addNode({ id: `node-${Date.now()}`, x, y });
     setSelectedEdgeId(null);
+    setSelectedNodeId(null);
   };
 
   const handleNodeMouseDown = (e: React.MouseEvent<SVGElement>, id: string) => {
     e.stopPropagation();
     const node = nodes.find((n) => n.id === id);
     if (!node) return;
+
+    // 노드 선택
+    setSelectedNodeId(id);
+    setSelectedEdgeId(null);
 
     const mousePosition = getMousePosition(e);
 
@@ -139,10 +148,30 @@ const Canvas = () => {
     setSelectedEdgeId((prev) => (prev === edgeId ? null : prev));
   }, []);
 
+  // 노드 삭제
+  const deleteNode = useCallback(
+    (nodeId: string) => {
+      // 노드 삭제
+      setNodes((prev) => prev.filter((node) => node.id !== nodeId));
+      // 연결된 엣지도 함께 삭제
+      setEdges((prev) =>
+        prev.filter(
+          (edge) => edge.sourceId !== nodeId && edge.targetId !== nodeId
+        )
+      );
+      // 선택 해제
+      if (selectedNodeId === nodeId) {
+        setSelectedNodeId(null);
+      }
+    },
+    [selectedNodeId]
+  );
+
   // 엣지 클릭 핸들러
   const handleEdgeClick = (e: React.MouseEvent, edgeId: string) => {
     e.stopPropagation();
     setSelectedEdgeId(edgeId);
+    setSelectedNodeId(null);
   };
 
   // 포트 클릭 핸들러
@@ -175,7 +204,7 @@ const Canvas = () => {
     }
   };
 
-  // ESC 키로 연결 취소, Delete/Backspace로 엣지 삭제
+  // ESC 키로 연결 취소, Delete/Backspace로 엣지/노드 삭제
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -183,16 +212,22 @@ const Canvas = () => {
           setConnectingFrom(null);
         } else if (selectedEdgeId) {
           setSelectedEdgeId(null);
+        } else if (selectedNodeId) {
+          setSelectedNodeId(null);
         }
       }
-      if ((e.key === "Delete" || e.key === "Backspace") && selectedEdgeId) {
-        deleteEdge(selectedEdgeId);
+      if (e.key === "Delete" || e.key === "Backspace") {
+        if (selectedEdgeId) {
+          deleteEdge(selectedEdgeId);
+        } else if (selectedNodeId) {
+          deleteNode(selectedNodeId);
+        }
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [connectingFrom, selectedEdgeId, deleteEdge]);
+  }, [connectingFrom, selectedEdgeId, selectedNodeId, deleteEdge, deleteNode]);
 
   return (
     <div style={{ width: "100vw", height: "100vh", position: "relative" }}>
@@ -315,6 +350,7 @@ const Canvas = () => {
             onMouseDown={handleNodeMouseDown}
             onPortClick={handlePortClick}
             isConnectingMode={connectingFrom !== null}
+            isSelected={selectedNodeId === node.id}
           />
         ))}
       </svg>
