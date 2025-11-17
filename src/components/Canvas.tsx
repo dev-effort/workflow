@@ -44,19 +44,22 @@ const Canvas = () => {
     const target = e.target as SVGElement;
     if (!svgRef.current) return;
 
-    if (draggingNodeId || target.id !== "grid-background") {
-      // 엣지나 노드가 아닌 빈 공간 클릭 시 선택 해제
-      if (target.id === "grid-background") {
-        setSelectedEdgeId(null);
-        setSelectedNodeId(null);
+    // 빈 공간 클릭 시
+    if (target.id === "grid-background") {
+      // 선택 해제
+      setSelectedEdgeId(null);
+      setSelectedNodeId(null);
+
+      // 드래그 중이거나 노드/엣지가 선택되어 있으면 노드 생성하지 않음
+      if (draggingNodeId || selectedNodeId || selectedEdgeId) {
+        return;
       }
+
+      // 선택된 것이 없고 드래그 중이 아니면 노드 추가
+      const { x, y } = getMousePosition(e);
+      addNode({ id: `node-${Date.now()}`, x, y });
       return;
     }
-
-    const { x, y } = getMousePosition(e);
-    addNode({ id: `node-${Date.now()}`, x, y });
-    setSelectedEdgeId(null);
-    setSelectedNodeId(null);
   };
 
   const handleNodeMouseDown = (e: React.MouseEvent<SVGElement>, id: string) => {
